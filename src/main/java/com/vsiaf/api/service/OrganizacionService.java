@@ -16,6 +16,7 @@ public class OrganizacionService {
     private final UnidadRepository unidadRepository;
     private final OficinaRepository oficinaRepository;
     private final ResponsableRepository responsableRepository;
+    private final ActivoFijoRepository activoFijoRepository;
 
     // --- UNIDADES ---
     public List<UnidadDTO> listarUnidades() {
@@ -58,6 +59,9 @@ public class OrganizacionService {
         Oficina o = Oficina.builder()
                 .codigoOficina(dto.getCodigoOficina())
                 .nombre(dto.getNombre())
+                .observacion(dto.getObservacion())
+                .estado(dto.getEstado() != null && !dto.getEstado().isBlank() ? dto.getEstado().toUpperCase()
+                        : "ACTIVO")
                 .unidad(unidad)
                 .build();
         return toOficinaDTO(oficinaRepository.save(o));
@@ -69,10 +73,52 @@ public class OrganizacionService {
                 .orElseThrow(() -> new RuntimeException("Oficina no encontrada con id: " + id));
         Unidad unidad = unidadRepository.findById(dto.getUnidadId())
                 .orElseThrow(() -> new RuntimeException("Unidad no encontrada con id: " + dto.getUnidadId()));
+
+        String nuevoEstado = dto.getEstado() != null && !dto.getEstado().isBlank()
+                ? dto.getEstado().toUpperCase()
+                : o.getEstado();
+
+        validarCambioEstadoOficina(id, nuevoEstado);
+
         o.setCodigoOficina(dto.getCodigoOficina());
         o.setNombre(dto.getNombre());
+        o.setObservacion(dto.getObservacion());
+        o.setEstado(nuevoEstado);
         o.setUnidad(unidad);
         return toOficinaDTO(oficinaRepository.save(o));
+    }
+
+    @Transactional
+    public OficinaDTO cambiarEstadoOficina(Long id, String estado) {
+        Oficina o = oficinaRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Oficina no encontrada con id: " + id));
+        String nuevoEstado = estado != null ? estado.toUpperCase() : "ACTIVO";
+        validarCambioEstadoOficina(id, nuevoEstado);
+        o.setEstado(nuevoEstado);
+        return toOficinaDTO(oficinaRepository.save(o));
+    }
+
+    @Transactional
+    public void eliminarOficina(Long id) {
+        if (responsableRepository.existsByOficinaId(id)) {
+            throw new IllegalStateException("No se puede eliminar la oficina porque tiene responsables asociados.");
+        }
+        if (!activoFijoRepository.findByOficinaId(id).isEmpty()) {
+            throw new IllegalStateException("No se puede eliminar la oficina porque tiene activos fijos asociados.");
+        }
+        oficinaRepository.deleteById(id);
+    }
+
+    private void validarCambioEstadoOficina(Long id, String nuevoEstado) {
+        if ("INACTIVO".equals(nuevoEstado)) {
+            if (responsableRepository.existsByOficinaIdAndEstado(id, "ACTIVO")) {
+                throw new IllegalStateException("No se puede inactivar la oficina porque tiene responsables activos.");
+            }
+            if (!activoFijoRepository.findByOficinaId(id).isEmpty()) {
+                throw new IllegalStateException(
+                        "No se puede inactivar la oficina porque tiene activos fijos asociados.");
+            }
+        }
     }
 
     // --- RESPONSABLES ---
@@ -80,15 +126,25 @@ public class OrganizacionService {
         return responsableRepository.findAll().stream().map(this::toResponsableDTO).toList();
     }
 
+    public List<ResponsableDTO> listarResponsablesPorOficina(Long oficinaId) {
+        return responsableRepository.findByOficinaIdOrderByIdAsc(oficinaId)
+                .stream()
+                .map(this::toResponsableDTO)
+                .toList();
+    }
+
     @Transactional
     public ResponsableDTO crearResponsable(ResponsableDTO dto) {
         Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
                 .orElseThrow(() -> new RuntimeException("Oficina no encontrada con id: " + dto.getOficinaId()));
         Responsable r = Responsable.builder()
+                .codigoResponsable(dto.getCodigoResponsable())
                 .ci(dto.getCi())
+                .expedido(dto.getExpedido())
                 .nombreCompleto(dto.getNombreCompleto())
                 .cargo(dto.getCargo())
-                .estado(dto.getEstado() != null ? dto.getEstado() : "ACTIVO")
+                .estado(dto.getEstado() != null && !dto.getEstado().isBlank() ? dto.getEstado().toUpperCase()
+                        : "ACTIVO")
                 .oficina(oficina)
                 .build();
         return toResponsableDTO(responsableRepository.save(r));
@@ -100,11 +156,34 @@ public class OrganizacionService {
                 .orElseThrow(() -> new RuntimeException("Responsable no encontrado con id: " + id));
         Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
                 .orElseThrow(() -> new RuntimeException("Oficina no encontrada con id: " + dto.getOficinaId()));
+
+        String nuevoEstado = dto.getEstado() != null && !dto.getEstado().isBlank()
+                ? dto.getEstado().toUpperCase()
+                : r.getEstado();
+
+        if ("INACTIVO".equals(nuevoEstado) && activoFijoRepository.existsByResponsableId(id)) {
+            throw new IllegalStateException("No se puede inactivar el responsable ya que tiene activos relacionados.");
+        }
+
+        r.setCodigoResponsable(dto.getCodigoResponsable());
         r.setCi(dto.getCi());
+        r.setExpedido(dto.getExpedido());
         r.setNombreCompleto(dto.getNombreCompleto());
         r.setCargo(dto.getCargo());
-        r.setEstado(dto.getEstado());
+        r.setEstado(nuevoEstado);
         r.setOficina(oficina);
+        return toResponsableDTO(responsableRepository.save(r));
+    }
+
+    @Transactional
+    public ResponsableDTO cambiarEstadoResponsable(Long id, String estado) {
+        Responsable r = responsableRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Responsable no encontrado con id: " + id));
+        String nuevoEstado = estado != null ? estado.toUpperCase() : "ACTIVO";
+        if ("INACTIVO".equals(nuevoEstado) && activoFijoRepository.existsByResponsableId(id)) {
+            throw new IllegalStateException("No se puede inactivar el responsable ya que tiene activos relacionados.");
+        }
+        r.setEstado(nuevoEstado);
         return toResponsableDTO(responsableRepository.save(r));
     }
 
@@ -124,6 +203,8 @@ public class OrganizacionService {
                 .id(o.getId())
                 .codigoOficina(o.getCodigoOficina())
                 .nombre(o.getNombre())
+                .observacion(o.getObservacion())
+                .estado(o.getEstado())
                 .unidadId(o.getUnidad().getId())
                 .build();
     }
@@ -131,7 +212,9 @@ public class OrganizacionService {
     private ResponsableDTO toResponsableDTO(Responsable r) {
         return ResponsableDTO.builder()
                 .id(r.getId())
+                .codigoResponsable(r.getCodigoResponsable())
                 .ci(r.getCi())
+                .expedido(r.getExpedido())
                 .nombreCompleto(r.getNombreCompleto())
                 .cargo(r.getCargo())
                 .estado(r.getEstado())

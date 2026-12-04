@@ -16,8 +16,14 @@ public class Responsable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 25)
+    private String codigoResponsable;
+
     @Column(nullable = false, unique = true, length = 25)
     private String ci;
+
+    @Column(length = 15)
+    private String expedido; // Ej: LPZ, PTS, CBBA, SCZ
 
     @Column(nullable = false, length = 150)
     private String nombreCompleto;
@@ -25,8 +31,9 @@ public class Responsable {
     @Column(length = 100)
     private String cargo;
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
-    private String estado; // ACTIVO, INACTIVO
+    private String estado = "ACTIVO"; // ACTIVO, INACTIVO
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "oficina_id", nullable = false)

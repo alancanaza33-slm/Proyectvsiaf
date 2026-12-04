@@ -1,15 +1,19 @@
 package com.vsiaf.api.dto;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-@Getter
-@Setter
+@Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class OficinaDTO {
     private Long id;
     private String codigoOficina;
     private String nombre;
+    private String observacion;
+    private String estado;
     private Long unidadId;
 }

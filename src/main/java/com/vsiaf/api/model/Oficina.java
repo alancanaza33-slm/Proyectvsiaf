@@ -22,6 +22,13 @@ public class Oficina {
     @Column(nullable = false, length = 120)
     private String nombre;
 
+    @Column(columnDefinition = "TEXT")
+    private String observacion;
+
+    @Builder.Default
+    @Column(nullable = false, length = 20)
+    private String estado = "ACTIVO";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "unidad_id", nullable = false)
     private Unidad unidad;

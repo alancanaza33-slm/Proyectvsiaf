@@ -8,6 +8,8 @@ import java.util.Optional;
 public interface ActivoFijoRepository extends JpaRepository<ActivoFijo, Long> {
     Optional<ActivoFijo> findByCodigo(String codigo);
 
+    boolean existsByResponsableId(Long responsableId);
+
     List<ActivoFijo> findByResponsableId(Long responsableId);
 
     List<ActivoFijo> findByOficinaId(Long oficinaId);
