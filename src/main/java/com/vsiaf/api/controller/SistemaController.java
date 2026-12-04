@@ -1,4 +1,4 @@
-﻿package com.vsiaf.api.controller;
+package com.vsiaf.api.controller;
 
 import com.vsiaf.api.dto.LoginRequestDTO;
 import com.vsiaf.api.dto.UsuarioDTO;
