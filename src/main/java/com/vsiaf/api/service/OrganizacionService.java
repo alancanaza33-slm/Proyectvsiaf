@@ -54,6 +54,7 @@ public class OrganizacionService {
 
     @Transactional
     public OficinaDTO crearOficina(OficinaDTO dto) {
+        validarNombreOficinaUnico(dto.getNombre(), null);
         Unidad unidad = unidadRepository.findById(dto.getUnidadId())
                 .orElseThrow(() -> new RuntimeException("Unidad no encontrada con id: " + dto.getUnidadId()));
         Oficina o = Oficina.builder()
@@ -67,8 +68,24 @@ public class OrganizacionService {
         return toOficinaDTO(oficinaRepository.save(o));
     }
 
+    private void validarNombreOficinaUnico(String nombre, Long idActual) {
+        if (nombre == null || nombre.isBlank()) {
+            return;
+        }
+        String nombreBuscado = nombre.trim().toLowerCase();
+        boolean existeDuplicado = oficinaRepository.findAll().stream()
+                .filter(o -> o.getNombre() != null)
+                .filter(o -> idActual == null || !o.getId().equals(idActual))
+                .anyMatch(o -> o.getNombre().trim().toLowerCase().equals(nombreBuscado));
+
+        if (existeDuplicado) {
+            throw new IllegalStateException("Ya existe una oficina con el nombre: " + nombre.trim());
+        }
+    }
+
     @Transactional
     public OficinaDTO actualizarOficina(Long id, OficinaDTO dto) {
+        validarNombreOficinaUnico(dto.getNombre(), id);
         Oficina o = oficinaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Oficina no encontrada con id: " + id));
         Unidad unidad = unidadRepository.findById(dto.getUnidadId())
