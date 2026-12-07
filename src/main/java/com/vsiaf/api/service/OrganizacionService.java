@@ -144,6 +144,7 @@ public class OrganizacionService {
                 .nombreCompleto(dto.getNombreCompleto())
                 .cargo(dto.getCargo())
                 .observacion(dto.getObservacion())
+                .usuarioMod(dto.getUsuarioMod())
                 .estado(dto.getEstado() != null && !dto.getEstado().isBlank() ? dto.getEstado().toUpperCase()
                         : "ACTIVO")
                 .oficina(oficina)
@@ -166,12 +167,19 @@ public class OrganizacionService {
             throw new IllegalStateException("No se puede inactivar el responsable ya que tiene activos relacionados.");
         }
 
-        r.setCodigoResponsable(dto.getCodigoResponsable());
+        String codigoFinal = (dto.getCodigoResponsable() != null && !dto.getCodigoResponsable().isBlank())
+                ? dto.getCodigoResponsable()
+                : r.getCodigoResponsable();
+
+        r.setCodigoResponsable(codigoFinal);
         r.setCi(dto.getCi());
         r.setExpedido(dto.getExpedido());
         r.setNombreCompleto(dto.getNombreCompleto());
         r.setCargo(dto.getCargo());
         r.setObservacion(dto.getObservacion());
+        if (dto.getUsuarioMod() != null && !dto.getUsuarioMod().isBlank()) {
+            r.setUsuarioMod(dto.getUsuarioMod());
+        }
         r.setEstado(nuevoEstado);
         r.setOficina(oficina);
         return toResponsableDTO(responsableRepository.save(r));
@@ -228,4 +236,5 @@ public class OrganizacionService {
                 .oficinaId(r.getOficina().getId())
                 .build();
     }
+
 }
