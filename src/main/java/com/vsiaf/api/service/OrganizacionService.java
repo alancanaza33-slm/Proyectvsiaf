@@ -143,6 +143,7 @@ public class OrganizacionService {
                 .expedido(dto.getExpedido())
                 .nombreCompleto(dto.getNombreCompleto())
                 .cargo(dto.getCargo())
+                .observacion(dto.getObservacion())
                 .estado(dto.getEstado() != null && !dto.getEstado().isBlank() ? dto.getEstado().toUpperCase()
                         : "ACTIVO")
                 .oficina(oficina)
@@ -170,6 +171,7 @@ public class OrganizacionService {
         r.setExpedido(dto.getExpedido());
         r.setNombreCompleto(dto.getNombreCompleto());
         r.setCargo(dto.getCargo());
+        r.setObservacion(dto.getObservacion());
         r.setEstado(nuevoEstado);
         r.setOficina(oficina);
         return toResponsableDTO(responsableRepository.save(r));
@@ -204,6 +206,8 @@ public class OrganizacionService {
                 .codigoOficina(o.getCodigoOficina())
                 .nombre(o.getNombre())
                 .observacion(o.getObservacion())
+                .usuarioMod(o.getUsuarioMod())
+                .fechaUltimaMod(o.getFechaUltimaMod())
                 .estado(o.getEstado())
                 .unidadId(o.getUnidad().getId())
                 .build();
@@ -217,6 +221,9 @@ public class OrganizacionService {
                 .expedido(r.getExpedido())
                 .nombreCompleto(r.getNombreCompleto())
                 .cargo(r.getCargo())
+                .observacion(r.getObservacion())
+                .usuarioMod(r.getUsuarioMod())
+                .fechaUltimaMod(r.getFechaUltimaMod())
                 .estado(r.getEstado())
                 .oficinaId(r.getOficina().getId())
                 .build();
