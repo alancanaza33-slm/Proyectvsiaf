@@ -39,6 +39,45 @@ public class ActivoFijoService {
                                 .toList();
         }
 
+        public List<ActivoFijoDTO> buscarPorCriterios(
+                        Long grupoId,
+                        Long auxiliarId,
+                        Long oficinaId,
+                        Long responsableId,
+                        String codigo,
+                        BigDecimal costo,
+                        String estadoRegistro) {
+
+                String codigoBuscado = codigo != null ? codigo.trim().toLowerCase() : null;
+                String estadoBuscado = estadoRegistro != null && !estadoRegistro.isBlank()
+                                ? estadoRegistro.trim().toUpperCase()
+                                : null;
+
+                return activoRepository.findAll().stream()
+                                .filter(a -> grupoId == null || (a.getGrupoContable() != null
+                                                && grupoId.equals(a.getGrupoContable().getId())))
+                                .filter(a -> auxiliarId == null || (a.getAuxiliar() != null
+                                                && auxiliarId.equals(a.getAuxiliar().getId())))
+                                .filter(a -> oficinaId == null || (a.getOficina() != null
+                                                && oficinaId.equals(a.getOficina().getId())))
+                                .filter(a -> responsableId == null || (a.getResponsable() != null
+                                                && responsableId.equals(a.getResponsable().getId())))
+                                .filter(a -> codigoBuscado == null || codigoBuscado.isEmpty()
+                                                || (a.getCodigo() != null
+                                                                && a.getCodigo().toLowerCase().contains(codigoBuscado))
+                                                || (a.getCodigoAdi() != null && a.getCodigoAdi().toLowerCase()
+                                                                .contains(codigoBuscado)))
+                                .filter(a -> costo == null
+                                                || (a.getCostoInicial() != null
+                                                                && a.getCostoInicial().compareTo(costo) == 0))
+                                .filter(a -> estadoBuscado == null
+                                                || (a.getEstadoRegistro() != null
+                                                                && a.getEstadoRegistro().trim().toUpperCase()
+                                                                                .equals(estadoBuscado)))
+                                .map(this::toDTO)
+                                .toList();
+        }
+
         public ActivoFijoDTO obtenerPorId(Long id) {
                 ActivoFijo a = activoRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
