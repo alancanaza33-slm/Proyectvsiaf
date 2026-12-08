@@ -30,6 +30,21 @@ public class ActivoFijoController {
         return ResponseEntity.ok(activoService.listarActivos(responsableId, oficinaId, grupoId, estado));
     }
 
+    @GetMapping("/buscar")
+    @Operation(summary = "Buscar activos fijos por criterios múltiples (Grupo, Auxiliar, Oficina, Responsable, Código, Costo y Estado)")
+    public ResponseEntity<List<ActivoFijoDTO>> buscarPorCriterios(
+            @RequestParam(required = false) Long grupoId,
+            @RequestParam(required = false) Long auxiliarId,
+            @RequestParam(required = false) Long oficinaId,
+            @RequestParam(required = false) Long responsableId,
+            @RequestParam(required = false) String codigo,
+            @RequestParam(required = false) BigDecimal costo,
+            @RequestParam(required = false) String estadoRegistro) {
+        return ResponseEntity.ok(
+                activoService.buscarPorCriterios(
+                        grupoId, auxiliarId, oficinaId, responsableId, codigo, costo, estadoRegistro));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Obtener un activo fijo por ID")
     public ResponseEntity<ActivoFijoDTO> obtenerPorId(@PathVariable Long id) {
