@@ -17,203 +17,418 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ActivoFijoService {
 
-    private final ActivoFijoRepository activoRepository;
-    private final UnidadRepository unidadRepository;
-    private final GrupoContableRepository grupoRepository;
-    private final AuxiliarRepository auxiliarRepository;
-    private final OficinaRepository oficinaRepository;
-    private final ResponsableRepository responsableRepository;
+        private final ActivoFijoRepository activoRepository;
+        private final UnidadRepository unidadRepository;
+        private final GrupoContableRepository grupoRepository;
+        private final AuxiliarRepository auxiliarRepository;
+        private final OficinaRepository oficinaRepository;
+        private final ResponsableRepository responsableRepository;
 
-    public List<ActivoFijoDTO> listarActivos(Long responsableId, Long oficinaId, Long grupoId, String estado) {
-        List<ActivoFijo> lista = activoRepository.findAll();
-        return lista.stream()
-                .filter(a -> responsableId == null || a.getResponsable().getId().equals(responsableId))
-                .filter(a -> oficinaId == null || a.getOficina().getId().equals(oficinaId))
-                .filter(a -> grupoId == null || a.getGrupoContable().getId().equals(grupoId))
-                .filter(a -> estado == null || estado.isBlank() || a.getEstado().equalsIgnoreCase(estado))
-                .map(this::toDTO)
-                .toList();
-    }
-
-    public ActivoFijoDTO obtenerPorId(Long id) {
-        ActivoFijo a = activoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
-        return toDTO(a);
-    }
-
-    @Transactional
-    public ActivoFijoDTO crearActivo(ActivoFijoDTO dto) {
-        Unidad unidad = unidadRepository.findById(dto.getUnidadId())
-                .orElseThrow(() -> new RuntimeException("Unidad no encontrada"));
-        GrupoContable grupo = grupoRepository.findById(dto.getGrupoContableId())
-                .orElseThrow(() -> new RuntimeException("Grupo contable no encontrado"));
-        Auxiliar auxiliar = auxiliarRepository.findById(dto.getAuxiliarId())
-                .orElseThrow(() -> new RuntimeException("Auxiliar no encontrado"));
-        Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
-                .orElseThrow(() -> new RuntimeException("Oficina no encontrada"));
-        Responsable responsable = responsableRepository.findById(dto.getResponsableId())
-                .orElseThrow(() -> new RuntimeException("Responsable no encontrado"));
-
-        ActivoFijo activo = ActivoFijo.builder()
-                .codigo(dto.getCodigo())
-                .descripcion(dto.getDescripcion())
-                .fechaIncorporacion(dto.getFechaIncorporacion() != null ? dto.getFechaIncorporacion() : LocalDate.now())
-                .costoInicial(dto.getCostoInicial())
-                .ufvInicial(dto.getUfvInicial())
-                .estado(dto.getEstado() != null ? dto.getEstado() : "BUENO")
-                .observaciones(dto.getObservaciones())
-                .unidad(unidad)
-                .grupoContable(grupo)
-                .auxiliar(auxiliar)
-                .oficina(oficina)
-                .responsable(responsable)
-                .build();
-
-        return toDTO(activoRepository.save(activo));
-    }
-
-    @Transactional
-    public ActivoFijoDTO modificarActivo(Long id, ActivoFijoDTO dto) {
-        ActivoFijo activo = activoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
-
-        if (dto.getCodigo() != null)
-            activo.setCodigo(dto.getCodigo());
-        if (dto.getDescripcion() != null)
-            activo.setDescripcion(dto.getDescripcion());
-        if (dto.getFechaIncorporacion() != null)
-            activo.setFechaIncorporacion(dto.getFechaIncorporacion());
-        if (dto.getCostoInicial() != null)
-            activo.setCostoInicial(dto.getCostoInicial());
-        if (dto.getUfvInicial() != null)
-            activo.setUfvInicial(dto.getUfvInicial());
-        if (dto.getEstado() != null)
-            activo.setEstado(dto.getEstado());
-        if (dto.getObservaciones() != null)
-            activo.setObservaciones(dto.getObservaciones());
-
-        if (dto.getUnidadId() != null) {
-            activo.setUnidad(unidadRepository.findById(dto.getUnidadId())
-                    .orElseThrow(() -> new RuntimeException("Unidad no encontrada")));
-        }
-        if (dto.getGrupoContableId() != null) {
-            activo.setGrupoContable(grupoRepository.findById(dto.getGrupoContableId())
-                    .orElseThrow(() -> new RuntimeException("Grupo contable no encontrado")));
-        }
-        if (dto.getAuxiliarId() != null) {
-            activo.setAuxiliar(auxiliarRepository.findById(dto.getAuxiliarId())
-                    .orElseThrow(() -> new RuntimeException("Auxiliar no encontrado")));
-        }
-        if (dto.getOficinaId() != null) {
-            activo.setOficina(oficinaRepository.findById(dto.getOficinaId())
-                    .orElseThrow(() -> new RuntimeException("Oficina no encontrada")));
-        }
-        if (dto.getResponsableId() != null) {
-            activo.setResponsable(responsableRepository.findById(dto.getResponsableId())
-                    .orElseThrow(() -> new RuntimeException("Responsable no encontrado")));
+        public List<ActivoFijoDTO> listarActivos(Long responsableId, Long oficinaId, Long grupoId, String estado) {
+                return activoRepository.findAll().stream()
+                                .filter(a -> responsableId == null || a.getResponsable().getId().equals(responsableId))
+                                .filter(a -> oficinaId == null || a.getOficina().getId().equals(oficinaId))
+                                .filter(a -> grupoId == null || a.getGrupoContable().getId().equals(grupoId))
+                                .filter(a -> estado == null || estado.isBlank()
+                                                || a.getEstado().equalsIgnoreCase(estado)
+                                                || (a.getEstadoRegistro() != null
+                                                                && a.getEstadoRegistro().equalsIgnoreCase(estado)))
+                                .map(this::toDTO)
+                                .toList();
         }
 
-        return toDTO(activoRepository.save(activo));
-    }
-
-    @Transactional
-    public ActivoFijoDTO asignarCustodia(Long id, AsignacionDTO dto) {
-        ActivoFijo activo = activoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
-        Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
-                .orElseThrow(() -> new RuntimeException("Oficina no encontrada"));
-        Responsable responsable = responsableRepository.findById(dto.getResponsableId())
-                .orElseThrow(() -> new RuntimeException("Responsable no encontrado"));
-
-        activo.setOficina(oficina);
-        activo.setResponsable(responsable);
-        if (dto.getObservaciones() != null) {
-            activo.setObservaciones(dto.getObservaciones());
-        }
-        return toDTO(activoRepository.save(activo));
-    }
-
-    @Transactional
-    public ActivoFijoDTO darDeBaja(Long id, BajaActivoDTO dto) {
-        ActivoFijo activo = activoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
-        activo.setEstado("BAJA");
-        activo.setFechaBaja(dto.getFechaBaja() != null ? dto.getFechaBaja() : LocalDate.now());
-        activo.setMotivoBaja(dto.getMotivoBaja());
-        return toDTO(activoRepository.save(activo));
-    }
-
-    public DepreciacionResponseDTO calcularDepreciacion(Long id, BigDecimal ufvActual) {
-        ActivoFijo activo = activoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
-
-        BigDecimal costo = activo.getCostoInicial() != null ? activo.getCostoInicial() : BigDecimal.ZERO;
-        BigDecimal valorActualizado = costo;
-
-        if (ufvActual != null && activo.getUfvInicial() != null
-                && activo.getUfvInicial().compareTo(BigDecimal.ZERO) > 0) {
-            valorActualizado = costo.multiply(ufvActual)
-                    .divide(activo.getUfvInicial(), 2, RoundingMode.HALF_UP);
+        public ActivoFijoDTO obtenerPorId(Long id) {
+                ActivoFijo a = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+                return toDTO(a);
         }
 
-        long dias = ChronoUnit.DAYS.between(activo.getFechaIncorporacion(), LocalDate.now());
-        long aniosTranscurridos = Math.max(0, dias / 365);
-        int vidaUtil = Math.max(1, activo.getGrupoContable().getVidaUtilAnios());
-        long aniosDepreciables = Math.min(aniosTranscurridos, vidaUtil);
+        @Transactional
+        public ActivoFijoDTO crearActivo(ActivoFijoDTO dto) {
+                validarCodigoUnico(dto.getCodigo(), null);
+                validarDatosCreacion(dto);
 
-        BigDecimal depreciacionAnual = valorActualizado
-                .divide(BigDecimal.valueOf(vidaUtil), 2, RoundingMode.HALF_UP);
-        BigDecimal depreciacionAcumulada = depreciacionAnual
-                .multiply(BigDecimal.valueOf(aniosDepreciables))
-                .min(valorActualizado);
-        BigDecimal valorNeto = valorActualizado.subtract(depreciacionAcumulada).max(BigDecimal.ZERO);
+                Unidad unidad = unidadRepository.findById(dto.getUnidadId())
+                                .orElseThrow(() -> new RuntimeException("Unidad no encontrada"));
+                GrupoContable grupo = grupoRepository.findById(dto.getGrupoContableId())
+                                .orElseThrow(() -> new RuntimeException("Grupo contable no encontrado"));
+                Auxiliar auxiliar = auxiliarRepository.findById(dto.getAuxiliarId())
+                                .orElseThrow(() -> new RuntimeException("Auxiliar no encontrado"));
+                Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
+                                .orElseThrow(() -> new RuntimeException("Oficina no encontrada"));
+                Responsable responsable = responsableRepository.findById(dto.getResponsableId())
+                                .orElseThrow(() -> new RuntimeException("Responsable no encontrado"));
 
-        return DepreciacionResponseDTO.builder()
-                .activoId(activo.getId())
-                .codigo(activo.getCodigo())
-                .descripcion(activo.getDescripcion())
-                .grupoContable(activo.getGrupoContable().getNombre())
-                .fechaIncorporacion(activo.getFechaIncorporacion())
-                .aniosTranscurridos(aniosTranscurridos)
-                .vidaUtilAnios(vidaUtil)
-                .costoInicial(costo)
-                .ufvInicial(activo.getUfvInicial())
-                .ufvActual(ufvActual)
-                .valorActualizadoUfv(valorActualizado)
-                .depreciacionAcumulada(depreciacionAcumulada)
-                .valorNetoEnLibros(valorNeto)
-                .build();
-    }
+                validarRelacionAuxiliarGrupo(auxiliar, grupo);
 
-    public List<ActivoFijoDTO> hojaDeCargo(Long responsableId) {
-        return activoRepository.findByResponsableId(responsableId).stream()
-                .map(this::toDTO)
-                .toList();
-    }
+                ActivoFijo activo = ActivoFijo.builder()
+                                .codigo(dto.getCodigo().trim())
+                                .codigoAdi(limpiarTexto(dto.getCodigoAdi()))
+                                .descripcion(dto.getDescripcion().trim())
+                                .fechaIncorporacion(dto.getFechaIncorporacion() != null ? dto.getFechaIncorporacion()
+                                                : LocalDate.now())
+                                .costoInicial(dto.getCostoInicial())
+                                .depAcumuladaInicial(dto.getDepAcumuladaInicial() != null ? dto.getDepAcumuladaInicial()
+                                                : BigDecimal.ZERO)
+                                .ufvInicial(dto.getUfvInicial())
+                                .estado(normalizarEstadoBien(dto.getEstado()))
+                                .estadoRegistro("ELABORADO")
+                                .depreciar(dto.getDepreciar() != null ? dto.getDepreciar() : true)
+                                .actualizar(dto.getActualizar() != null ? dto.getActualizar() : true)
+                                .organismoFinanciador(dto.getOrganismoFinanciador().trim())
+                                .rube(limpiarTexto(dto.getRube()))
+                                .nroConvenio(limpiarTexto(dto.getNroConvenio()))
+                                .observaciones(limpiarTexto(dto.getObservaciones()))
+                                .usuarioMod(limpiarTexto(dto.getUsuarioMod()))
+                                .fechaUltimaMod(LocalDate.now())
+                                .unidad(unidad)
+                                .grupoContable(grupo)
+                                .auxiliar(auxiliar)
+                                .oficina(oficina)
+                                .responsable(responsable)
+                                .build();
 
-    public List<DepreciacionResponseDTO> reporteDepreciacionGeneral(BigDecimal ufvActual) {
-        return activoRepository.findAll().stream()
-                .map(a -> calcularDepreciacion(a.getId(), ufvActual))
-                .toList();
-    }
+                return toDTO(activoRepository.save(activo));
+        }
 
-    private ActivoFijoDTO toDTO(ActivoFijo a) {
-        return ActivoFijoDTO.builder()
-                .id(a.getId())
-                .codigo(a.getCodigo())
-                .descripcion(a.getDescripcion())
-                .fechaIncorporacion(a.getFechaIncorporacion())
-                .costoInicial(a.getCostoInicial())
-                .ufvInicial(a.getUfvInicial())
-                .estado(a.getEstado())
-                .observaciones(a.getObservaciones())
-                .fechaBaja(a.getFechaBaja())
-                .motivoBaja(a.getMotivoBaja())
-                .unidadId(a.getUnidad().getId())
-                .grupoContableId(a.getGrupoContable().getId())
-                .auxiliarId(a.getAuxiliar().getId())
-                .oficinaId(a.getOficina().getId())
-                .responsableId(a.getResponsable().getId())
-                .build();
-    }
+        @Transactional
+        public ActivoFijoDTO modificarActivo(Long id, ActivoFijoDTO dto) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+
+                if ("BAJA".equalsIgnoreCase(activo.getEstadoRegistro())) {
+                        throw new IllegalStateException("No se puede modificar un activo fijo dado de baja.");
+                }
+
+                boolean esAprobado = "APROBADO".equalsIgnoreCase(activo.getEstadoRegistro());
+
+                if (esAprobado) {
+                        // En estado APROBADO solo se modifican datos literales y de respaldo
+                        if (dto.getDescripcion() != null && !dto.getDescripcion().isBlank()) {
+                                activo.setDescripcion(dto.getDescripcion().trim());
+                        }
+                        if (dto.getEstado() != null && !dto.getEstado().isBlank()) {
+                                activo.setEstado(normalizarEstadoBien(dto.getEstado()));
+                        }
+                        if (dto.getObservaciones() != null) {
+                                activo.setObservaciones(limpiarTexto(dto.getObservaciones()));
+                        }
+                        if (dto.getCodigoAdi() != null) {
+                                activo.setCodigoAdi(limpiarTexto(dto.getCodigoAdi()));
+                        }
+                        if (dto.getRube() != null) {
+                                activo.setRube(limpiarTexto(dto.getRube()));
+                        }
+                        if (dto.getOrganismoFinanciador() != null && !dto.getOrganismoFinanciador().isBlank()) {
+                                activo.setOrganismoFinanciador(dto.getOrganismoFinanciador().trim());
+                        }
+                        if (dto.getNroConvenio() != null) {
+                                activo.setNroConvenio(limpiarTexto(dto.getNroConvenio()));
+                        }
+                } else {
+                        // En estado ELABORADO se permite editar campos operativos, excepto el código si
+                        // ya existe
+                        if (dto.getCodigo() != null && !dto.getCodigo().isBlank()
+                                        && !dto.getCodigo().trim().equalsIgnoreCase(activo.getCodigo())) {
+                                validarCodigoUnico(dto.getCodigo(), activo.getId());
+                                activo.setCodigo(dto.getCodigo().trim());
+                        }
+                        if (dto.getCodigoAdi() != null) {
+                                activo.setCodigoAdi(limpiarTexto(dto.getCodigoAdi()));
+                        }
+                        if (dto.getDescripcion() != null && !dto.getDescripcion().isBlank()) {
+                                activo.setDescripcion(dto.getDescripcion().trim());
+                        }
+                        if (dto.getFechaIncorporacion() != null) {
+                                activo.setFechaIncorporacion(dto.getFechaIncorporacion());
+                        }
+                        if (dto.getCostoInicial() != null) {
+                                if (dto.getCostoInicial().compareTo(BigDecimal.ZERO) <= 0) {
+                                        throw new IllegalArgumentException("El costo inicial debe ser mayor a cero.");
+                                }
+                                activo.setCostoInicial(dto.getCostoInicial());
+                        }
+                        if (dto.getDepAcumuladaInicial() != null) {
+                                activo.setDepAcumuladaInicial(dto.getDepAcumuladaInicial());
+                        }
+                        if (dto.getUfvInicial() != null) {
+                                activo.setUfvInicial(dto.getUfvInicial());
+                        }
+                        if (dto.getEstado() != null && !dto.getEstado().isBlank()) {
+                                activo.setEstado(normalizarEstadoBien(dto.getEstado()));
+                        }
+                        if (dto.getDepreciar() != null) {
+                                activo.setDepreciar(dto.getDepreciar());
+                        }
+                        if (dto.getActualizar() != null) {
+                                activo.setActualizar(dto.getActualizar());
+                        }
+                        if (dto.getOrganismoFinanciador() != null && !dto.getOrganismoFinanciador().isBlank()) {
+                                activo.setOrganismoFinanciador(dto.getOrganismoFinanciador().trim());
+                        }
+                        if (dto.getRube() != null) {
+                                activo.setRube(limpiarTexto(dto.getRube()));
+                        }
+                        if (dto.getNroConvenio() != null) {
+                                activo.setNroConvenio(limpiarTexto(dto.getNroConvenio()));
+                        }
+                        if (dto.getObservaciones() != null) {
+                                activo.setObservaciones(limpiarTexto(dto.getObservaciones()));
+                        }
+
+                        if (dto.getUnidadId() != null) {
+                                activo.setUnidad(unidadRepository.findById(dto.getUnidadId())
+                                                .orElseThrow(() -> new RuntimeException("Unidad no encontrada")));
+                        }
+                        GrupoContable grupoObjetivo = activo.getGrupoContable();
+                        if (dto.getGrupoContableId() != null) {
+                                grupoObjetivo = grupoRepository.findById(dto.getGrupoContableId())
+                                                .orElseThrow(() -> new RuntimeException(
+                                                                "Grupo contable no encontrado"));
+                                activo.setGrupoContable(grupoObjetivo);
+                        }
+                        Auxiliar auxiliarObjetivo = activo.getAuxiliar();
+                        if (dto.getAuxiliarId() != null) {
+                                auxiliarObjetivo = auxiliarRepository.findById(dto.getAuxiliarId())
+                                                .orElseThrow(() -> new RuntimeException("Auxiliar no encontrado"));
+                                activo.setAuxiliar(auxiliarObjetivo);
+                        }
+                        validarRelacionAuxiliarGrupo(auxiliarObjetivo, grupoObjetivo);
+
+                        if (dto.getOficinaId() != null) {
+                                activo.setOficina(oficinaRepository.findById(dto.getOficinaId())
+                                                .orElseThrow(() -> new RuntimeException("Oficina no encontrada")));
+                        }
+                        if (dto.getResponsableId() != null) {
+                                activo.setResponsable(responsableRepository.findById(dto.getResponsableId())
+                                                .orElseThrow(() -> new RuntimeException("Responsable no encontrado")));
+                        }
+                }
+
+                if (dto.getUsuarioMod() != null && !dto.getUsuarioMod().isBlank()) {
+                        activo.setUsuarioMod(dto.getUsuarioMod().trim());
+                }
+                activo.setFechaUltimaMod(LocalDate.now());
+
+                return toDTO(activoRepository.save(activo));
+        }
+
+        @Transactional
+        public ActivoFijoDTO aprobarActivo(Long id, String usuarioMod) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+
+                if ("BAJA".equalsIgnoreCase(activo.getEstadoRegistro())) {
+                        throw new IllegalStateException("No se puede aprobar un activo dado de baja.");
+                }
+                if (activo.getOrganismoFinanciador() == null || activo.getOrganismoFinanciador().isBlank()) {
+                        throw new IllegalStateException(
+                                        "Debe seleccionar un Organismo Financiador antes de aprobar el activo.");
+                }
+                if (activo.getEstado() == null || activo.getEstado().isBlank()) {
+                        throw new IllegalStateException(
+                                        "Debe seleccionar el Estado del bien (BUENO, REGULAR o MALO) antes de aprobar.");
+                }
+
+                activo.setEstadoRegistro("APROBADO");
+                if (usuarioMod != null && !usuarioMod.isBlank()) {
+                        activo.setUsuarioMod(usuarioMod.trim());
+                }
+                activo.setFechaUltimaMod(LocalDate.now());
+                return toDTO(activoRepository.save(activo));
+        }
+
+        @Transactional
+        public void eliminarActivo(Long id) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+
+                if (!"ELABORADO".equalsIgnoreCase(activo.getEstadoRegistro())) {
+                        throw new IllegalStateException("Solo se pueden eliminar activos fijos en estado ELABORADO.");
+                }
+                activoRepository.delete(activo);
+        }
+
+        @Transactional
+        public ActivoFijoDTO asignarCustodia(Long id, AsignacionDTO dto) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+                if ("BAJA".equalsIgnoreCase(activo.getEstadoRegistro())) {
+                        throw new IllegalStateException("No se puede transferir un activo dado de baja.");
+                }
+
+                Oficina oficina = oficinaRepository.findById(dto.getOficinaId())
+                                .orElseThrow(() -> new RuntimeException("Oficina no encontrada"));
+                Responsable responsable = responsableRepository.findById(dto.getResponsableId())
+                                .orElseThrow(() -> new RuntimeException("Responsable no encontrado"));
+
+                activo.setOficina(oficina);
+                activo.setResponsable(responsable);
+                if (dto.getObservaciones() != null) {
+                        activo.setObservaciones(limpiarTexto(dto.getObservaciones()));
+                }
+                activo.setFechaUltimaMod(LocalDate.now());
+                return toDTO(activoRepository.save(activo));
+        }
+
+        @Transactional
+        public ActivoFijoDTO darDeBaja(Long id, BajaActivoDTO dto) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+                if ("BAJA".equalsIgnoreCase(activo.getEstadoRegistro())) {
+                        throw new IllegalStateException("El activo fijo ya se encuentra dado de baja.");
+                }
+
+                activo.setEstadoRegistro("BAJA");
+                activo.setFechaBaja(dto.getFechaBaja() != null ? dto.getFechaBaja() : LocalDate.now());
+                activo.setMotivoBaja(dto.getMotivoBaja());
+                activo.setFechaUltimaMod(LocalDate.now());
+                return toDTO(activoRepository.save(activo));
+        }
+
+        public DepreciacionResponseDTO calcularDepreciacion(Long id, BigDecimal ufvActual) {
+                ActivoFijo activo = activoRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Activo fijo no encontrado con id: " + id));
+
+                BigDecimal costo = activo.getCostoInicial() != null ? activo.getCostoInicial() : BigDecimal.ZERO;
+                BigDecimal valorActualizado = costo;
+
+                boolean debeActualizar = Boolean.TRUE.equals(activo.getActualizar());
+                if (debeActualizar && ufvActual != null && activo.getUfvInicial() != null
+                                && activo.getUfvInicial().compareTo(BigDecimal.ZERO) > 0) {
+                        valorActualizado = costo.multiply(ufvActual)
+                                        .divide(activo.getUfvInicial(), 2, RoundingMode.HALF_UP);
+                }
+
+                boolean debeDepreciar = Boolean.TRUE.equals(activo.getDepreciar());
+                long dias = ChronoUnit.DAYS.between(activo.getFechaIncorporacion(), LocalDate.now());
+                long aniosTranscurridos = Math.max(0, dias / 365);
+                int vidaUtil = Math.max(1, activo.getGrupoContable().getVidaUtilAnios());
+                long aniosDepreciables = debeDepreciar ? Math.min(aniosTranscurridos, vidaUtil) : 0;
+
+                BigDecimal depreciacionAnual = debeDepreciar
+                                ? valorActualizado.divide(BigDecimal.valueOf(vidaUtil), 2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO;
+                BigDecimal depreciacionAcumulada = depreciacionAnual
+                                .multiply(BigDecimal.valueOf(aniosDepreciables))
+                                .min(valorActualizado);
+                BigDecimal valorNeto = valorActualizado.subtract(depreciacionAcumulada).max(BigDecimal.ZERO);
+
+                return DepreciacionResponseDTO.builder()
+                                .activoId(activo.getId())
+                                .codigo(activo.getCodigo())
+                                .descripcion(activo.getDescripcion())
+                                .grupoContable(activo.getGrupoContable().getNombre())
+                                .fechaIncorporacion(activo.getFechaIncorporacion())
+                                .aniosTranscurridos(aniosTranscurridos)
+                                .vidaUtilAnios(vidaUtil)
+                                .costoInicial(costo)
+                                .ufvInicial(activo.getUfvInicial())
+                                .ufvActual(ufvActual)
+                                .valorActualizadoUfv(valorActualizado)
+                                .depreciacionAcumulada(depreciacionAcumulada)
+                                .valorNetoEnLibros(valorNeto)
+                                .build();
+        }
+
+        public List<ActivoFijoDTO> hojaDeCargo(Long responsableId) {
+                return activoRepository.findByResponsableId(responsableId).stream()
+                                .map(this::toDTO)
+                                .toList();
+        }
+
+        public List<DepreciacionResponseDTO> reporteDepreciacionGeneral(BigDecimal ufvActual) {
+                return activoRepository.findAll().stream()
+                                .map(a -> calcularDepreciacion(a.getId(), ufvActual))
+                                .toList();
+        }
+
+        private void validarCodigoUnico(String codigo, Long idActual) {
+                if (codigo == null || codigo.isBlank()) {
+                        throw new IllegalArgumentException("El código del activo fijo es obligatorio.");
+                }
+                String buscado = codigo.trim().toLowerCase();
+                boolean duplicado = activoRepository.findAll().stream()
+                                .filter(a -> a.getCodigo() != null)
+                                .filter(a -> idActual == null || !a.getId().equals(idActual))
+                                .anyMatch(a -> a.getCodigo().trim().toLowerCase().equals(buscado));
+                if (duplicado) {
+                        throw new IllegalStateException("Ya existe un activo fijo con el código: " + codigo.trim());
+                }
+        }
+
+        private void validarDatosCreacion(ActivoFijoDTO dto) {
+                if (dto.getDescripcion() == null || dto.getDescripcion().isBlank()) {
+                        throw new IllegalArgumentException("La descripción del activo fijo es obligatoria.");
+                }
+                if (dto.getCostoInicial() == null || dto.getCostoInicial().compareTo(BigDecimal.ZERO) <= 0) {
+                        throw new IllegalArgumentException("El costo inicial debe ser mayor a cero.");
+                }
+                if (dto.getOrganismoFinanciador() == null || dto.getOrganismoFinanciador().isBlank()) {
+                        throw new IllegalArgumentException("El Organismo Financiador es obligatorio.");
+                }
+                if (dto.getUnidadId() == null || dto.getGrupoContableId() == null || dto.getAuxiliarId() == null
+                                || dto.getOficinaId() == null || dto.getResponsableId() == null) {
+                        throw new IllegalArgumentException(
+                                        "Debe seleccionar Unidad, Grupo Contable, Auxiliar, Oficina y Responsable.");
+                }
+        }
+
+        private void validarRelacionAuxiliarGrupo(Auxiliar auxiliar, GrupoContable grupo) {
+                if (auxiliar.getGrupoContable() != null && grupo.getId() != null
+                                && !auxiliar.getGrupoContable().getId().equals(grupo.getId())) {
+                        throw new IllegalStateException(
+                                        "El auxiliar seleccionado no pertenece al grupo contable elegido.");
+                }
+        }
+
+        private String normalizarEstadoBien(String estado) {
+                if (estado == null || estado.isBlank()) {
+                        return "BUENO";
+                }
+                String limpio = estado.trim().toUpperCase();
+                if (!List.of("BUENO", "REGULAR", "MALO").contains(limpio)) {
+                        throw new IllegalArgumentException("Estado del activo no válido. Use BUENO, REGULAR o MALO.");
+                }
+                return limpio;
+        }
+
+        private String limpiarTexto(String valor) {
+                if (valor == null) {
+                        return null;
+                }
+                String limpio = valor.trim();
+                return limpio.isEmpty() ? null : limpio;
+        }
+
+        private ActivoFijoDTO toDTO(ActivoFijo a) {
+                return ActivoFijoDTO.builder()
+                                .id(a.getId())
+                                .codigo(a.getCodigo())
+                                .codigoAdi(a.getCodigoAdi())
+                                .descripcion(a.getDescripcion())
+                                .fechaIncorporacion(a.getFechaIncorporacion())
+                                .costoInicial(a.getCostoInicial())
+                                .depAcumuladaInicial(a.getDepAcumuladaInicial())
+                                .ufvInicial(a.getUfvInicial())
+                                .estado(a.getEstado())
+                                .estadoRegistro(a.getEstadoRegistro())
+                                .depreciar(a.getDepreciar())
+                                .actualizar(a.getActualizar())
+                                .organismoFinanciador(a.getOrganismoFinanciador())
+                                .rube(a.getRube())
+                                .nroConvenio(a.getNroConvenio())
+                                .observaciones(a.getObservaciones())
+                                .fechaBaja(a.getFechaBaja())
+                                .disposicionRespaldo(a.getDisposicionRespaldo())
+                                .motivoBaja(a.getMotivoBaja())
+                                .usuarioMod(a.getUsuarioMod())
+                                .fechaUltimaMod(a.getFechaUltimaMod())
+                                .unidadId(a.getUnidad().getId())
+                                .grupoContableId(a.getGrupoContable().getId())
+                                .auxiliarId(a.getAuxiliar().getId())
+                                .oficinaId(a.getOficina().getId())
+                                .responsableId(a.getResponsable().getId())
+                                .build();
+        }
 }

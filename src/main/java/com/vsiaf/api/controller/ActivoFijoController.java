@@ -15,7 +15,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/activos")
 @RequiredArgsConstructor
-@Tag(name = "3. Activos Fijos y Reportes", description = "Alta, modificación, custodia, baja, depreciación UFV y reportes VSIAF")
+@Tag(name = "3. Activos Fijos y Reportes", description = "Alta, modificación, aprobación, custodia, baja, depreciación UFV y reportes VSIAF")
 public class ActivoFijoController {
 
     private final ActivoFijoService activoService;
@@ -37,15 +37,30 @@ public class ActivoFijoController {
     }
 
     @PostMapping
-    @Operation(summary = "Registrar alta de activo fijo")
+    @Operation(summary = "Registrar alta de activo fijo en estado ELABORADO")
     public ResponseEntity<ActivoFijoDTO> crearActivo(@RequestBody ActivoFijoDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(activoService.crearActivo(dto));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modificar datos de un activo fijo")
+    @Operation(summary = "Modificar datos de un activo fijo (restringido si está APROBADO)")
     public ResponseEntity<ActivoFijoDTO> modificarActivo(@PathVariable Long id, @RequestBody ActivoFijoDTO dto) {
         return ResponseEntity.ok(activoService.modificarActivo(id, dto));
+    }
+
+    @PatchMapping("/{id}/aprobar")
+    @Operation(summary = "Aprobar un activo fijo (pasa de ELABORADO a APROBADO)")
+    public ResponseEntity<ActivoFijoDTO> aprobarActivo(
+            @PathVariable Long id,
+            @RequestParam(required = false) String usuarioMod) {
+        return ResponseEntity.ok(activoService.aprobarActivo(id, usuarioMod));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar un activo fijo (solo permitido en estado ELABORADO)")
+    public ResponseEntity<Void> eliminarActivo(@PathVariable Long id) {
+        activoService.eliminarActivo(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/asignar")

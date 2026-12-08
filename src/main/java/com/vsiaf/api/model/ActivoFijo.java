@@ -21,6 +21,9 @@ public class ActivoFijo {
     @Column(nullable = false, unique = true, length = 40)
     private String codigo;
 
+    @Column(length = 40)
+    private String codigoAdi;
+
     @Column(nullable = false, length = 250)
     private String descripcion;
 
@@ -30,19 +33,51 @@ public class ActivoFijo {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal costoInicial;
 
+    @Column(precision = 14, scale = 2)
+    private BigDecimal depAcumuladaInicial;
+
     @Column(precision = 12, scale = 5)
     private BigDecimal ufvInicial;
 
     @Column(nullable = false, length = 20)
-    private String estado; // BUENO, REGULAR, MALO, BAJA
+    private String estado; // BUENO, REGULAR, MALO
+
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private String estadoRegistro = "ELABORADO"; // ELABORADO, APROBADO, BAJA
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean depreciar = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean actualizar = true;
+
+    @Column(length = 60)
+    private String organismoFinanciador;
+
+    @Column(length = 60)
+    private String rube;
+
+    @Column(length = 80)
+    private String nroConvenio;
 
     @Column(length = 300)
     private String observaciones;
 
     private LocalDate fechaBaja;
 
+    @Column(length = 120)
+    private String disposicionRespaldo;
+
     @Column(length = 250)
     private String motivoBaja;
+
+    @Column(length = 60)
+    private String usuarioMod;
+
+    private LocalDate fechaUltimaMod;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "unidad_id", nullable = false)
