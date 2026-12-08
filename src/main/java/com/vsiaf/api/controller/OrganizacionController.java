@@ -20,7 +20,6 @@ public class OrganizacionController {
 
     private final OrganizacionService organizacionService;
 
-    // --- UNIDADES ---
     @GetMapping("/unidades")
     @Operation(summary = "Listar unidades / entidades")
     public ResponseEntity<List<UnidadDTO>> listarUnidades() {
@@ -39,7 +38,6 @@ public class OrganizacionController {
         return ResponseEntity.ok(organizacionService.actualizarUnidad(id, dto));
     }
 
-    // --- OFICINAS ---
     @GetMapping("/oficinas")
     @Operation(summary = "Listar oficinas")
     public ResponseEntity<List<OficinaDTO>> listarOficinas() {
@@ -73,7 +71,6 @@ public class OrganizacionController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- RESPONSABLES ---
     @GetMapping("/responsables")
     @Operation(summary = "Listar funcionarios responsables")
     public ResponseEntity<List<ResponsableDTO>> listarResponsables() {
